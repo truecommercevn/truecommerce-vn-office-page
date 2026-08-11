@@ -149,7 +149,10 @@
      it to a DIFFERENT SharePoint site, update SP_HOSTNAME / SP_SITE_PATH too and
      ask IT to grant this app read access on that site.)
 
-   Tip: open with ?demo=1 to preview the tabs + carousel without SharePoint.
+   Tips:
+     • ?demo=1  → preview the tabs + carousel without SharePoint.
+     • ?fresh=1 → skip the 30-min cache and re-read SharePoint right now
+                  (use this straight after uploading a PDF to see it appear).
    ========================================================================== */
 const DATA_SOURCE = 'graph';   // 'graph' (SharePoint via MSAL)  |  'demo'
 
@@ -180,6 +183,7 @@ const CACHE_TTL_MS    = 30 * 60 * 1000;    // re-list SharePoint at most every 3
 
   const params = new URLSearchParams(location.search);
   const SOURCE = params.has('demo') ? 'demo' : DATA_SOURCE;
+  const FRESH  = params.has('fresh');   // ?fresh=1 → bypass the 30-min list cache
   const DPR    = Math.min(window.devicePixelRatio || 1, 2);
 
   const prettify = s => String(s).replace(/\.pdf$/i,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim();
@@ -434,7 +438,7 @@ const CACHE_TTL_MS    = 30 * 60 * 1000;    // re-list SharePoint at most every 3
   });
   $('retryBtn').addEventListener('click', () => load(SOURCE==='graph'));
 
-  load(false);
+  load(FRESH);   // ?fresh=1 → skip cache and re-read SharePoint immediately
 })();
 </script>
 
