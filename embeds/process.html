@@ -3,18 +3,29 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Process deck · TrueCommerce Vietnam Office</title>
+<title>Process decks · TrueCommerce Vietnam Office</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="embed.css">
 <style id="process-overrides">
-  /* Each PDF page renders into a slide of the original branded carousel. */
+  /* ---- Tabs (one per PDF found in SharePoint) ---------------------------- */
+  .proc-tabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 12px;position:relative;z-index:2;
+             scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+  .proc-tabs::-webkit-scrollbar{height:6px}
+  .proc-tabs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:3px}
+  .proc-tab{flex:0 0 auto;white-space:nowrap;padding:9px 16px;border-radius:999px;cursor:pointer;
+            font-family:'Manrope',sans-serif;font-weight:600;font-size:13px;letter-spacing:-0.01em;
+            color:#9DB7DA;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);transition:all .15s}
+  .proc-tab:hover{color:#fff;border-color:rgba(0,181,226,.5);background:rgba(255,255,255,.09)}
+  .proc-tab.active{color:#001a38;background:var(--tc-cyan);border-color:var(--tc-cyan);box-shadow:0 6px 16px rgba(0,181,226,.28)}
+
+  /* Each PDF page renders into a slide of the branded carousel. */
   .sv-slide.is-pdf{padding:0;background:#0E2A4D;align-items:center;justify-content:center}
   .sv-slide.is-pdf canvas{width:100%;height:100%;object-fit:contain;display:block;background:#0E2A4D}
   .sv-slide .page-spin{position:absolute;inset:0;display:grid;place-items:center}
   .sv-slide .page-spin i{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--tc-cyan);animation:spin 1s linear infinite;display:block}
-  /* Centered overlay states (loading / error) on the stage. */
+  /* Centered overlay states (loading / signin / error / empty) on the stage. */
   .pdf-state{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;color:#cdd9ea;background:linear-gradient(155deg,#0E2A4D 0%, #001A38 100%)}
   .pdf-state.show{display:flex}
   .pdf-state .ge-icon{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.06);color:var(--tc-cyan-2);display:grid;place-items:center;margin:0 auto 16px;border:1px solid rgba(255,255,255,.12)}
@@ -33,14 +44,14 @@
 <div class="embed-wrap embed-section">
   <div class="sec-head">
     <span class="eyebrow">Process overview</span>
-    <h2>The Vietnam office handbook, <span class="accent">in one deck.</span></h2>
+    <h2>The Vietnam office handbook, <span class="accent">one tab per process.</span></h2>
     <p class="vn">Quy trình nội bộ giải quyết thủ tục hành chính</p>
-    <p>The full bilingual process deck — pulled live from the People Team's SharePoint. Flip through it right here; whenever HR swaps the PDF, these slides update automatically.</p>
+    <p>Every process deck — pulled live from the People Team's SharePoint. Pick a tab, then flip through it right here. Whenever HR drops a new PDF into the Process folder, a new tab appears automatically.</p>
   </div>
 
   <div class="slide-deck">
     <div class="sd-head">
-      <span class="tag" id="sdTag">Bilingual deck</span>
+      <span class="tag" id="sdTag">Process decks</span>
       <div class="actions" id="sdActions" style="display:none">
         <a class="btn btn-onnavy" id="btnOpen" href="#" target="_blank" rel="noopener" style="padding:10px 16px;font-size:13px">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
@@ -48,6 +59,9 @@
         </a>
       </div>
     </div>
+
+    <!-- One tab per PDF (filled dynamically) -->
+    <div class="proc-tabs" id="procTabs" style="display:none"></div>
 
     <div class="sv-stage" id="slideStage">
       <button class="sv-prev" aria-label="Previous slide" id="svPrev" style="display:none">
@@ -62,16 +76,29 @@
       <!-- Loading -->
       <div class="pdf-state show" id="stLoading">
         <div class="gl-spinner"></div>
-        <p>Loading the process deck…</p>
+        <p id="loadingMsg">Loading the process decks…</p>
       </div>
 
-      <!-- Not configured yet -->
-      <div class="pdf-state" id="stSetup">
+      <!-- Sign-in needed (silent SSO couldn't complete) -->
+      <div class="pdf-state" id="stSignin">
+        <div class="ge-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h3>Sign in to view the decks</h3>
+        <p>These process PDFs live in the People Team's SharePoint.<br/>Sign in with your TrueCommerce account to load them.</p>
+        <button class="btn btn-onnavy" id="signinBtn" style="margin-top:18px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+          Sign in with Microsoft
+        </button>
+      </div>
+
+      <!-- Empty (folder has no PDFs) -->
+      <div class="pdf-state" id="stEmpty">
         <div class="ge-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
         </div>
-        <h3>Add the SharePoint PDF link</h3>
-        <p>Paste the file's download link into <b>PDF_URL</b> near the top of <b>process.html</b>.</p>
+        <h3>Chưa có process nào</h3>
+        <p>HR chỉ cần thả file PDF vào folder <b id="emptyPath">Process</b> trên SharePoint — mỗi file sẽ tự hiện thành một tab ở đây.</p>
       </div>
 
       <!-- Error -->
@@ -80,8 +107,8 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
         </div>
         <h3>Deck chưa sẵn sàng</h3>
-        <p id="errorMsg">Chưa tìm thấy file <b>process.pdf</b>. Hãy upload file PDF (đặt tên đúng <b>process.pdf</b>) vào folder <b>embeds/</b> trên GitHub.</p>
-        <a class="btn btn-onnavy" id="errOpen" href="#" target="_blank" rel="noopener" style="display:none">Open in SharePoint instead</a>
+        <p id="errorMsg">Something went wrong reaching SharePoint. Please try again in a moment.</p>
+        <button class="btn btn-onnavy" id="retryBtn" style="margin-top:18px">Try again</button>
       </div>
     </div>
 
@@ -92,30 +119,54 @@
   </div>
 </div>
 
-<!-- PDF.js (UMD). Not the Microsoft CDN, so it isn't blocked like msal. -->
+<!--
+  MSAL (Microsoft Authentication Library) — SELF-HOSTED in this folder.
+  The Microsoft CDN is blocked on this network, so we load it locally — the
+  same file activities.html uses. It already sits next to this page as
+  "msal-browser.min.js".
+-->
+<script src="msal-browser.min.js"></script>
+<!-- PDF.js (UMD) from Cloudflare — not the Microsoft CDN, so it isn't blocked. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <script>
 /* ============================================================================
-   PROCESS DECK — renders the SharePoint PDF as flip-through slides (no sign-in).
+   PROCESS DECKS — one tab per PDF, read live from SharePoint (like activities).
    ----------------------------------------------------------------------------
-   ► HOW TO SWAP THE DECK (no dev):
-       Replace the PDF in SharePoint by uploading a file with the SAME NAME and
-       choosing "Replace". The link below keeps working, so these slides update
-       automatically. (If you upload a NEW filename, grab a fresh "Copy link"
-       and paste it into PDF_URL — keep the &download=1 on the end.)
+   ► HOW HR ADDS / UPDATES A PROCESS (no dev needed):
+       Drop a PDF into the SharePoint folder below (SP_PROCESS_FOLDER).
+       • New file  → a new tab appears automatically (tab name = file name).
+       • Replace a file (same name, "Replace") → that tab updates automatically.
+       • Delete a file → its tab disappears.
+       Tabs are sorted A→Z by file name.
 
-   ► PDF_URL must point at the RAW PDF bytes. Easiest: the SharePoint "Copy link"
-     value with  &download=1  appended (forces the file instead of a web page).
-     The link's sharing must be "People in TrueCommerce with the link".
+   ► NO NEW API SETUP: this reuses the SAME Azure app registration + admin
+     consent as activities.html (Sites.Selected on the People Team site). As
+     long as the Process folder lives inside that SAME site, nothing else is
+     needed from IT.
 
-   Tip: open with ?demo=1 to preview the carousel without SharePoint.
+   ► TO USE A DIFFERENT FOLDER: change SP_PROCESS_FOLDER only. (If you ever move
+     it to a DIFFERENT SharePoint site, update SP_HOSTNAME / SP_SITE_PATH too and
+     ask IT to grant this app read access on that site.)
+
+   Tip: open with ?demo=1 to preview the tabs + carousel without SharePoint.
    ========================================================================== */
-const PDF_URL     = "process.pdf";   // ◀ file PDF đặt CÙNG thư mục với process.html trên GitHub
-// Tự dò các tên file hay gặp (Windows dễ lưu thành process.pdf.pdf). Cái nào hợp lệ thì dùng.
-const PDF_CANDIDATES = ["process.pdf", "process.pdf.pdf"];
-const SP_FILE_URL = "https://tcapc.sharepoint.com/:b:/s/VNPeopleteam-Publicfolder/IQAD3oNnbpA-TJVBNc3Vfdu9AQP8TNSKUTqSMW_tuf7MMvw?e=hFfqg1"; // "Open in SharePoint" button (bản gốc trên SharePoint)
-const DECK_LABEL  = "Bilingual deck";   // prefix on the tag (e.g. "Bilingual deck · 27 slides")
+const DATA_SOURCE = 'graph';   // 'graph' (SharePoint via MSAL)  |  'demo'
+
+/* ---- SharePoint location ------------------------------------------------- */
+const SP_HOSTNAME     = 'tcapc.sharepoint.com';
+const SP_SITE_PATH    = '/sites/VNPeopleteam-Publicfolder';   // server-relative site path
+// Folder (inside the site's default "Documents" library) that holds the process
+// PDFs. Spaces & dots are fine — encoded automatically. Flat folder: 1 PDF = 1 tab.
+const SP_PROCESS_FOLDER = 'VN Office Page/Process';           // ◀ create this folder & drop PDFs in
+
+/* ---- MSAL (same app registration as activities.html) --------------------- */
+const MSAL_CLIENT_ID  = '266bfe30-80b7-44d8-9827-da61d7cfd3e9';
+const MSAL_AUTHORITY  = 'https://login.microsoftonline.com/organizations';
+const MSAL_SCOPES     = ['Sites.Selected'];
+
+const DECK_LABEL      = 'Process decks';   // prefix on the tag (e.g. "Process decks · 5 processes")
+const CACHE_TTL_MS    = 30 * 60 * 1000;    // re-list SharePoint at most every 30 min
 /* ========================================================================== */
 
 
@@ -124,25 +175,146 @@ const DECK_LABEL  = "Bilingual deck";   // prefix on the tag (e.g. "Bilingual de
   const track = $('svTrack'); if(!track) return;
   const prev = $('svPrev'), next = $('svNext');
   const counter = $('svCounter'), curEl = $('svCurrent'), totalEl = $('svTotal'), dotsEl = $('svDots');
-  const sdTag = $('sdTag'), actions = $('sdActions');
-  const states = { loading:$('stLoading'), setup:$('stSetup'), error:$('stError') };
+  const sdTag = $('sdTag'), actions = $('sdActions'), tabsEl = $('procTabs');
+  const states = { loading:$('stLoading'), signin:$('stSignin'), empty:$('stEmpty'), error:$('stError') };
 
   const params = new URLSearchParams(location.search);
-  const demo   = params.has('demo');
+  const SOURCE = params.has('demo') ? 'demo' : DATA_SOURCE;
   const DPR    = Math.min(window.devicePixelRatio || 1, 2);
 
-  function show(state){            // state: '' (slides), 'loading', 'setup', 'error'
+  const prettify = s => String(s).replace(/\.pdf$/i,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim();
+
+  function show(state){            // state: '' (slides) | 'loading' | 'signin' | 'empty' | 'error'
     Object.entries(states).forEach(([k,el]) => el.classList.toggle('show', k===state));
     const ready = !state;
     prev.style.display = next.style.display = ready ? 'grid' : 'none';
     counter.style.visibility = ready ? 'visible' : 'hidden';
-    actions.style.display = (ready && SP_FILE_URL) ? 'flex' : 'none';
+    actions.style.display = (ready && current && current.webUrl) ? 'flex' : 'none';
     if(window.tcEmbedNotifyHeight) setTimeout(window.tcEmbedNotifyHeight, 80);
   }
-  function fail(msg){ if(msg) $('errorMsg').textContent = msg; if(SP_FILE_URL){ $('errOpen').href=SP_FILE_URL; $('errOpen').style.display=''; } show('error'); }
+  function fail(msg){ if(msg) $('errorMsg').textContent = msg; show('error'); }
 
-  /* ---------- carousel ---------- */
-  let pdf=null, total=0, idx=0;
+  /* ===================== MSAL / GRAPH (mirrors activities.html) ============= */
+  let _msal;
+  async function msalApp(){
+    if(_msal) return _msal;
+    if(typeof msal === 'undefined') throw new Error('MSAL library failed to load.');
+    _msal = new msal.PublicClientApplication({
+      auth:  { clientId: MSAL_CLIENT_ID, authority: MSAL_AUTHORITY,
+               redirectUri: location.origin + location.pathname },
+      cache: { cacheLocation: 'localStorage', storeAuthStateInCookie: false },
+      system:{ allowRedirectInIframe: false }
+    });
+    if(_msal.initialize) await _msal.initialize();
+    try { await _msal.handleRedirectPromise(); } catch(_){}
+    return _msal;
+  }
+  // Eagerly init MSAL so the "Sign in" click opens the popup with no awaits first.
+  const _msalReady = (typeof msal === 'undefined') ? Promise.resolve(null) : msalApp().catch(() => null);
+
+  function isPopupBlocked(e){
+    const s = ((e && (e.errorCode || e.errorMessage || e.message)) || '') + '';
+    return /popup_window_error|empty_window_error|popup.*block|block.*popup/i.test(s);
+  }
+  async function interactiveSignIn(){
+    const app = await _msalReady;
+    if(!app) throw new Error('MSAL library failed to load.');
+    let r;
+    try { r = await app.loginPopup({ scopes: MSAL_SCOPES }); }
+    catch(e){
+      if(isPopupBlocked(e)){ await app.loginRedirect({ scopes: MSAL_SCOPES }); return null; }
+      throw e;
+    }
+    app.setActiveAccount(r.account);
+    return r.account;
+  }
+  async function getToken(){
+    const app = await msalApp();
+    let account = app.getActiveAccount() || app.getAllAccounts()[0];
+    if(account){
+      try { const r = await app.acquireTokenSilent({ scopes: MSAL_SCOPES, account }); return r.accessToken; }
+      catch(_){}
+    } else {
+      try { const r = await app.ssoSilent({ scopes: MSAL_SCOPES }); app.setActiveAccount(r.account); return r.accessToken; }
+      catch(_){}
+    }
+    throw new Error('need-signin');
+  }
+  const encPath = p => p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+
+  // Returns [{ name, title, url(raw PDF bytes), webUrl }], sorted A→Z by title.
+  async function graphProcesses(interactive){
+    const cacheKey = 'tc-sp-process-' + MSAL_CLIENT_ID;
+    if(!interactive){
+      try { const c = JSON.parse(localStorage.getItem(cacheKey)||'null');
+            if(c && Date.now()-c.t < CACHE_TTL_MS) return c.d; } catch(_){}
+    }
+    const token = await getToken();
+    const g = async (path) => {
+      const r = await fetch('https://graph.microsoft.com/v1.0'+path, { headers:{ Authorization:'Bearer '+token } });
+      if(!r.ok) throw new Error('Graph '+r.status+' on '+path);
+      return r.json();
+    };
+    const site  = await g('/sites/'+SP_HOSTNAME+':'+SP_SITE_PATH);
+    const drive = await g('/sites/'+site.id+'/drive');                       // default "Documents"
+    const root  = '/drives/'+drive.id+'/root:/'+encPath(SP_PROCESS_FOLDER)+':/children';
+    const files = (await g(root)).value.filter(x => x.file && /\.pdf$/i.test(x.name));
+    const list  = files.map(x => ({
+      name:   x.name,
+      title:  prettify(x.name),
+      url:    x['@microsoft.graph.downloadUrl'],   // pre-authed, CORS-friendly raw bytes for pdf.js
+      webUrl: x.webUrl                             // "Open in SharePoint"
+    })).sort((a,b) => a.title.localeCompare(b.title, undefined, { numeric:true, sensitivity:'base' }));
+    try { localStorage.setItem(cacheKey, JSON.stringify({ t: Date.now(), d: list })); } catch(_){}
+    return list;
+  }
+
+  // Two fake tabs for ?demo=1 (each points at a tiny inline PDF).
+  function demoProcesses(){
+    const mk = (title, lines) => ({ name:title+'.pdf', title, url:demoPdfUrl(title, lines), webUrl:null });
+    return [
+      mk('Leave request',        ['Leave request - DEMO p1','Leave request - DEMO p2']),
+      mk('Onboarding checklist', ['Onboarding - DEMO p1','Onboarding - DEMO p2','Onboarding - DEMO p3']),
+      mk('Expense claim',        ['Expense claim - DEMO p1']),
+    ];
+  }
+  function demoPdfUrl(title, pageTexts){
+    const kids = pageTexts.map((_,i)=>(3+i)+' 0 R').join(' ');
+    let body = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n'+
+               '2 0 obj<</Type/Pages/Kids['+kids+']/Count '+pageTexts.length+'>>endobj\n';
+    pageTexts.forEach((t,i)=>{
+      const n = 3+i;
+      body += n+' 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 960 540]/Resources<</Font<</F1 99 0 R>>>>/Contents '+(30+i)+' 0 R>>endobj\n'+
+              (30+i)+' 0 obj<</Length 90>>stream\nBT /F1 40 Tf 70 300 Td ('+t+') Tj ET\nendstream endobj\n';
+    });
+    body += '99 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF';
+    return URL.createObjectURL(new Blob([body], { type:'application/pdf' }));
+  }
+
+  /* ===================== TABS ============================================== */
+  let decks = [];        // list of process items
+  let current = null;    // active item
+  function buildTabs(){
+    tabsEl.innerHTML = '';
+    decks.forEach((d, i) => {
+      const b = document.createElement('button');
+      b.className = 'proc-tab' + (i===0 ? ' active' : '');
+      b.textContent = d.title;
+      b.title = d.title;
+      b.addEventListener('click', () => {
+        if(current === d) return;
+        [...tabsEl.children].forEach((x,xi) => x.classList.toggle('active', xi===i));
+        b.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' });
+        openDeck(d);
+      });
+      tabsEl.appendChild(b);
+    });
+    tabsEl.style.display = decks.length ? 'flex' : 'none';
+    sdTag.textContent = DECK_LABEL + ' · ' + decks.length + ' process' + (decks.length===1 ? '' : 'es');
+  }
+
+  /* ===================== CAROUSEL (per active PDF) ========================= */
+  let pdf=null, total=0, idx=0, loadSeq=0;
   const slides=[], canvases=[], rendered=[];
 
   function go(i){
@@ -151,12 +323,11 @@ const DECK_LABEL  = "Bilingual deck";   // prefix on the tag (e.g. "Bilingual de
     curEl.textContent = idx+1;
     [...dotsEl.children].forEach((d,di)=> d.classList.toggle('active', di===idx));
     prev.disabled = idx===0; next.disabled = idx===total-1;
-    renderPage(idx); renderPage(idx+1); renderPage(idx-1);   // current + neighbours
+    renderPage(idx); renderPage(idx+1); renderPage(idx-1);
   }
-
   async function renderPage(n){
     if(n<0 || n>=total || rendered[n] || !pdf) return;
-    rendered[n] = true;                                       // claim early (avoid double render)
+    rendered[n] = true;
     try {
       const page = await pdf.getPage(n+1);
       const stageW = track.clientWidth || 960;
@@ -169,7 +340,6 @@ const DECK_LABEL  = "Bilingual deck";   // prefix on the tag (e.g. "Bilingual de
       const sp = slides[n].querySelector('.page-spin'); if(sp) sp.remove();
     } catch(e){ rendered[n] = false; console.warn('[process] page '+(n+1)+' render failed', e); }
   }
-
   function buildSlides(){
     track.innerHTML=''; dotsEl.innerHTML='';
     slides.length = canvases.length = rendered.length = 0;
@@ -188,62 +358,78 @@ const DECK_LABEL  = "Bilingual deck";   // prefix on the tag (e.g. "Bilingual de
       dotsEl.appendChild(d);
     }
     totalEl.textContent = total;
-    sdTag.textContent = DECK_LABEL + ' · ' + total + ' slide' + (total>1?'s':'');
   }
 
-  /* ---------- load ---------- */
-  async function load(){
-    show('loading');
-    if(!PDF_URL || /^paste/i.test(PDF_URL)){ show('setup'); return; }
-    if(typeof pdfjsLib === 'undefined'){ fail('The PDF viewer library (pdf.js) didn\u2019t load.'); return; }
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    // Try each candidate filename until one loads as a valid PDF.
-    const candidates = demo ? [demoPdfUrl()] : (PDF_CANDIDATES && PDF_CANDIDATES.length ? PDF_CANDIDATES : [PDF_URL]);
-    let lastErr = null;
-    pdf = null;
-    for(const url of candidates){
-      try { pdf = await pdfjsLib.getDocument({ url, withCredentials:false }).promise; break; }
-      catch(e){ lastErr = e; console.warn('[process] could not load', url, e && e.message); }
-    }
+  // Load & render one process PDF into the carousel.
+  async function openDeck(item){
+    current = item;
+    if(item.webUrl){ $('btnOpen').href = item.webUrl; }
+    const seq = ++loadSeq;                       // guard against out-of-order tab clicks
+    show('loading'); $('loadingMsg').textContent = 'Loading “' + item.title + '”…';
     try {
-      if(!pdf) throw lastErr || new Error('no candidate loaded');
-      total = pdf.numPages; idx = 0;
-      if(SP_FILE_URL) $('btnOpen').href = SP_FILE_URL;
+      if(!item._pdf){
+        item._pdf = await pdfjsLib.getDocument({ url:item.url, withCredentials:false }).promise;
+      }
+      if(seq !== loadSeq) return;                // a newer tab was clicked; drop this one
+      pdf = item._pdf; total = pdf.numPages; idx = 0;
       buildSlides();
-      show('');                  // reveal carousel
+      show('');
       go(0);
       if(window.tcEmbedNotifyHeight) setTimeout(window.tcEmbedNotifyHeight, 300);
     } catch(e){
-      console.warn('[process] PDF load failed:', e);
-      fail('Chưa tải được PDF. Kiểm tra file PDF đã upload vào embeds/ trên GitHub (tên process.pdf, dung lượng > 2 byte).');
+      if(seq !== loadSeq) return;
+      console.warn('[process] PDF load failed:', item.name, e);
+      item._pdf = null;
+      fail('Chưa tải được “' + item.title + '”. File có thể bị lỗi hoặc chưa upload xong. Thử lại sau ít phút.');
     }
   }
 
-  // tiny inline 2-page PDF for ?demo=1 layout preview
-  function demoPdfUrl(){
-    const pg = (n,t) => n+' 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 960 540]/Resources<</Font<</F1 99 0 R>>>>/Contents '+(n+10)+' 0 R>>endobj\n'+
-      (n+10)+' 0 obj<</Length 90>>stream\nBT /F1 44 Tf 80 300 Td ('+t+') Tj ET\nendstream endobj\n';
-    const body =
-      '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n'+
-      '2 0 obj<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>endobj\n'+
-      pg(3,'Process deck - DEMO p1') + pg(4,'Process deck - DEMO p2') +
-      '99 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF';
-    return URL.createObjectURL(new Blob([body], { type:'application/pdf' }));
+  /* ===================== BOOT ============================================= */
+  async function load(interactive){
+    show('loading'); $('loadingMsg').textContent = 'Loading the process decks…';
+    if(typeof pdfjsLib === 'undefined'){ fail('The PDF viewer library (pdf.js) didn’t load.'); return; }
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    try {
+      decks = (SOURCE==='demo') ? demoProcesses() : await graphProcesses(interactive);
+      if(!decks.length){ $('emptyPath').textContent = SP_PROCESS_FOLDER; show('empty'); tabsEl.style.display='none'; return; }
+      buildTabs();
+      openDeck(decks[0]);
+    } catch(err){
+      console.warn('[process] load failed:', err);
+      if(SOURCE==='graph' && err.message==='need-signin'){ show('signin'); return; }
+      const msalMissing = err && /MSAL library failed to load/.test(err.message||'');
+      fail(msalMissing
+        ? "Sign-in library (msal-browser.min.js) didn't load. Make sure that file sits next to process.html in the embeds/ folder."
+        : "Couldn't reach SharePoint. You may need to sign in, or the app may need admin consent. (" + (err.message||err) + ")");
+    }
   }
 
+  /* ---------- controls ---------- */
   prev.addEventListener('click', ()=>go(idx-1));
   next.addEventListener('click', ()=>go(idx+1));
   document.addEventListener('keydown', e=>{
-    if(states.error.classList.contains('show')||states.loading.classList.contains('show')) return;
+    const busy = Object.values(states).some(el => el.classList.contains('show'));
+    if(busy) return;
     if(e.key==='ArrowLeft') go(idx-1);
     if(e.key==='ArrowRight') go(idx+1);
   });
-  window.addEventListener('resize', ()=>{ // re-render visible page crisply after a resize
-    rendered.fill(false); go(idx);
-  });
+  window.addEventListener('resize', ()=>{ if(pdf){ rendered.fill(false); go(idx); } });
 
-  load();
+  $('signinBtn').addEventListener('click', async (e) => {
+    const btn = e.currentTarget; btn.disabled = true;
+    try {
+      const acct = await interactiveSignIn();
+      if(acct === null) return;                 // redirecting away — page will reload
+      load(true);                               // signed in → bypass cache, fetch fresh
+    } catch(err){
+      console.warn('[process] sign-in cancelled/failed:', err);
+      if(isPopupBlocked(err)) fail("Your browser blocked the sign-in popup. Please allow popups for this page and try again.");
+    } finally { btn.disabled = false; }
+  });
+  $('retryBtn').addEventListener('click', () => load(SOURCE==='graph'));
+
+  load(false);
 })();
 </script>
 
