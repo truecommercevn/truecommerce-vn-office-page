@@ -201,7 +201,12 @@ const CACHE_TTL_MS    = 30 * 60 * 1000;    // re-list SharePoint at most every 3
     if(typeof msal === 'undefined') throw new Error('MSAL library failed to load.');
     _msal = new msal.PublicClientApplication({
       auth:  { clientId: MSAL_CLIENT_ID, authority: MSAL_AUTHORITY,
-               redirectUri: location.origin + location.pathname },
+               // Reuse activities.html's redirect URI — it's already registered in
+               // the Azure app, so process.html signs in with NO Azure change.
+               // (The popup just uses it as the reply page, then returns here.)
+               // If IT later registers process.html's own URI, you can switch this
+               // back to:  location.origin + location.pathname
+               redirectUri: location.origin + location.pathname.replace(/[^/]*$/, 'activities.html') },
       cache: { cacheLocation: 'localStorage', storeAuthStateInCookie: false },
       system:{ allowRedirectInIframe: false }
     });
