@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-embed="news">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>What's new · TrueCommerce Vietnam Office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="embed.css">
+<style id="news-styles">
+  .news-wrap{padding-top:18px;padding-bottom:18px}
+  .news-list{display:flex;flex-direction:column;gap:12px}
+
+  /* One announcement card — slim, one row on desktop */
+  .news-card{position:relative;display:flex;align-items:center;gap:18px;padding:16px 20px 16px 22px;
+             background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);
+             overflow:hidden;transition:box-shadow .2s, transform .2s, border-color .2s}
+  .news-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px);border-color:#d3dcea}
+  /* accent bar on the left */
+  .news-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--accent, var(--tc-gold))}
+  /* soft glow behind the icon */
+  .news-card::after{content:"";position:absolute;left:-40px;top:-60px;width:220px;height:220px;border-radius:50%;
+                    background:radial-gradient(circle, var(--accent-soft, rgba(245,179,53,.16)), transparent 70%);pointer-events:none}
+
+  .news-icon{position:relative;z-index:1;flex:0 0 auto;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;
+             color:#fff;background:var(--accent-grad, linear-gradient(135deg,#F5B335,#FF6B4A));box-shadow:0 8px 18px var(--accent-shadow, rgba(255,107,74,.28))}
+  .news-icon svg{width:24px;height:24px}
+
+  .news-body{position:relative;z-index:1;flex:1 1 auto;min-width:0}
+  .news-tag{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink, #B9770B)}
+  .news-tag i{width:7px;height:7px;border-radius:50%;background:var(--accent, var(--tc-gold));animation:newsPulse 1.8s ease-out infinite}
+  .news-title{margin:3px 0 0;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-0.01em;color:var(--tc-navy-2)}
+  .news-vn{margin-top:1px;font-size:13px;color:var(--ink-3)}
+  .news-desc{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+
+  .news-cta{position:relative;z-index:1;flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;
+            font-weight:700;font-size:13.5px;white-space:nowrap;color:#fff;background:var(--tc-navy);transition:all .15s}
+  .news-cta:hover{background:var(--tc-blue);transform:translateY(-1px);box-shadow:0 10px 22px rgba(24,98,217,.28)}
+  .news-cta svg{width:14px;height:14px;transition:transform .15s}
+  .news-cta:hover svg{transform:translateX(3px)}
+  .news-cta.is-soon{background:#E8EDF5;color:var(--ink-3);cursor:default;pointer-events:none}
+
+  /* colour themes — pick with  color: '...'  in the config below */
+  .th-gold  {--accent:#F5B335;--accent-ink:#B9770B;--accent-soft:rgba(245,179,53,.16);--accent-grad:linear-gradient(135deg,#F5B335,#FF6B4A);--accent-shadow:rgba(255,107,74,.28)}
+  .th-cyan  {--accent:#00B5E2;--accent-ink:#0586A8;--accent-soft:rgba(0,181,226,.14);--accent-grad:linear-gradient(135deg,#00B5E2,#1862D9);--accent-shadow:rgba(24,98,217,.28)}
+  .th-coral {--accent:#FF6B4A;--accent-ink:#D04A2B;--accent-soft:rgba(255,107,74,.14);--accent-grad:linear-gradient(135deg,#FF8A6B,#E0533A);--accent-shadow:rgba(224,83,58,.28)}
+  .th-green {--accent:#2BB673;--accent-ink:#1B8A55;--accent-soft:rgba(43,182,115,.14);--accent-grad:linear-gradient(135deg,#34C98A,#1BAE9A);--accent-shadow:rgba(27,174,154,.28)}
+  .th-violet{--accent:#8A6CE3;--accent-ink:#6041B5;--accent-soft:rgba(138,108,227,.14);--accent-grad:linear-gradient(135deg,#8A6CE3,#6041B5);--accent-shadow:rgba(96,65,181,.28)}
+
+  @keyframes newsPulse{0%{box-shadow:0 0 0 0 var(--accent-soft, rgba(245,179,53,.5))}70%{box-shadow:0 0 0 8px rgba(0,0,0,0)}100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}}
+
+  @media (max-width:720px){
+    .news-card{flex-wrap:wrap;align-items:flex-start;padding:16px 16px 16px 20px}
+    .news-body{flex-basis:calc(100% - 66px)}
+    .news-cta{margin-left:66px}
+  }
+</style>
+</head>
+<body>
+<div class="embed-wrap news-wrap">
+  <div class="news-list" id="newsList"></div>
+</div>
+
+<script>
+/* ============================================================================
+   WHAT'S NEW — a slim announcement strip that sits between the banner and the
+   Process section. Add a card when there's news; remove it (or let it expire)
+   when it's done. EVERYTHING you edit is in NEWS_ITEMS below.
+   ----------------------------------------------------------------------------
+   ► ADD news     : copy one { ... } block, paste it into the list, edit the text.
+   ► REMOVE news  : delete that block (or set  enabled: false ).
+   ► AUTO-HIDE    : set  expires: 'YYYY-MM-DD'  → the card disappears by itself
+                    after that date (it's still visible ON that date).
+   ► LINK         : paste the URL into  link  (Goal Review form / page / PDF…).
+                    Leave 'PASTE_LINK' and the button shows "Link coming soon".
+   ► COLOUR       : color: 'gold' | 'cyan' | 'coral' | 'green' | 'violet'
+   ► ICON         : icon: 'target' | 'megaphone' | 'calendar' | 'gift' | 'star'
+   ► SEVERAL cards: just list more blocks — they stack, newest (top) first.
+   ► NOTHING live : the strip renders empty (no box at all).
+
+   Tip: open with ?demo=1 to preview a sample card with 2 items.
+   ========================================================================== */
+const NEWS_ITEMS = [
+  {
+    enabled: true,
+    tag:     'New · Goal Review',                       // small label above the title
+    title:   'Goal Review 2026 is now open',            // main headline
+    vn:      'Đánh giá mục tiêu năm 2026 đã mở',        // Vietnamese line (leave '' to hide)
+    desc:    'Check your email from People Team, then review and confirm your goals.', // 1 short sentence ('' to hide)
+    label:   'Open Goal Review',                        // button text
+    link:    'https://truecommercevn.github.io/Employee-Performance-Review-Hub/',  // Goal Review hub
+    color:   'gold',
+    icon:    'target',
+    expires: null                                       // e.g. '2026-12-31'  (null = never auto-hides)
+  },
+
+  /* ---- copy this block for the next announcement ----
+  {
+    enabled: true,
+    tag: 'New', title: 'Title here', vn: 'Dòng tiếng Việt', desc: 'One short sentence.',
+    label: 'Learn more', link: 'https://…', color: 'cyan', icon: 'megaphone', expires: null
+  },
+  ---------------------------------------------------- */
+];
+/* ========================================================================== */
+
+
+(() => {
+  const list = document.getElementById('newsList');
+  const demo = new URLSearchParams(location.search).has('demo');
+
+  const ICONS = {
+    target:   '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+    megaphone:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+    gift:     '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M7.5 8a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 1 1 0 5"/>',
+    star:     '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  // Still visible on the expiry date itself; hidden from the next day.
+  function isLive(n){
+    if(n.enabled === false) return false;
+    if(!n.expires) return true;
+    const end = new Date(n.expires + 'T23:59:59');
+    return isNaN(end) ? true : new Date() <= end;
+  }
+
+  const items = (demo ? [
+    { tag:'New · Goal Review', title:'Goal Review 2026 is now open', vn:'Đánh giá mục tiêu năm 2026 đã mở', desc:'Check your email from People Team, then review and confirm your goals.', label:'Open Goal Review', link:'#', color:'gold', icon:'target' },
+    { tag:'Reminder', title:'Year-end party registration closes Friday', vn:'Đăng ký tiệc cuối năm đóng vào thứ Sáu', desc:'', label:'Register', link:'#', color:'cyan', icon:'calendar' }
+  ] : NEWS_ITEMS).filter(isLive);
+
+  items.forEach(n => {
+    const hasLink = n.link && n.link !== 'PASTE_LINK';
+    const card = document.createElement('div');
+    card.className = 'news-card th-' + (n.color || 'gold');
+    card.innerHTML =
+      '<div class="news-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[n.icon] || ICONS.star) + '</svg></div>' +
+      '<div class="news-body">' +
+        (n.tag   ? '<span class="news-tag"><i></i>' + esc(n.tag) + '</span>' : '') +
+        '<h3 class="news-title">' + esc(n.title) + '</h3>' +
+        (n.vn    ? '<div class="news-vn">'   + esc(n.vn)   + '</div>' : '') +
+        (n.desc  ? '<p class="news-desc">'   + esc(n.desc) + '</p>'   : '') +
+      '</div>' +
+      '<a class="news-cta' + (hasLink ? '' : ' is-soon') + '"' +
+        (hasLink ? ' href="' + esc(n.link) + '" target="_blank" rel="noopener"' : '') + '>' +
+        (hasLink ? esc(n.label || 'Learn more') + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14M13 5l7 7-7 7"/></svg>' : 'Link coming soon') +
+      '</a>';
+    list.appendChild(card);
+  });
+
+  // Nothing live → collapse completely so no empty strip is left behind.
+  if(!items.length){ document.querySelector('.news-wrap').style.display = 'none'; document.body.style.background = 'transparent'; }
+  if(window.tcEmbedNotifyHeight) setTimeout(window.tcEmbedNotifyHeight, 80);
+})();
+</script>
+
+<script src="embed.js"></script>
+</body>
+</html>
