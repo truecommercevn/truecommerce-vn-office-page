@@ -9,7 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="embed.css">
 <style id="news-styles">
-  .news-wrap{padding-top:18px;padding-bottom:18px}
+  .news-wrap{padding-bottom:24px}              /* top padding + heading come from embed.css, same as other sections */
+  .news-wrap .sec-head{margin-bottom:20px}
   .news-list{display:flex;flex-direction:column;gap:12px}
 
   /* One announcement card — slim, one row on desktop */
@@ -40,6 +41,10 @@
   .news-cta svg{width:14px;height:14px;transition:transform .15s}
   .news-cta:hover svg{transform:translateX(3px)}
   .news-cta.is-soon{background:#E8EDF5;color:var(--ink-3);cursor:default;pointer-events:none}
+  /* two (or more) buttons sit side by side; 'ghost' = quieter secondary button */
+  .news-actions{position:relative;z-index:1;flex:0 0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .news-cta.ghost{background:#fff;color:var(--tc-navy);border:1px solid var(--line);padding:10px 17px}
+  .news-cta.ghost:hover{background:#fff;border-color:var(--tc-cyan);color:var(--tc-blue);box-shadow:var(--shadow-md)}
 
   /* colour themes — pick with  color: '...'  in the config below */
   .th-gold  {--accent:#F5B335;--accent-ink:#B9770B;--accent-soft:rgba(245,179,53,.16);--accent-grad:linear-gradient(135deg,#F5B335,#FF6B4A);--accent-shadow:rgba(255,107,74,.28)}
@@ -53,12 +58,17 @@
   @media (max-width:720px){
     .news-card{flex-wrap:wrap;align-items:flex-start;padding:16px 16px 16px 20px}
     .news-body{flex-basis:calc(100% - 66px)}
-    .news-cta{margin-left:66px}
+    .news-actions{margin-left:66px}
   }
 </style>
 </head>
 <body>
-<div class="embed-wrap news-wrap">
+<div class="embed-wrap embed-section news-wrap">
+  <div class="sec-head">
+    <span class="eyebrow">What's new</span>
+    <h2>Just in, <span class="accent">worth a look.</span></h2>
+    <p class="vn">Thông tin mới từ People Team</p>
+  </div>
   <div class="news-list" id="newsList"></div>
 </div>
 
@@ -72,8 +82,10 @@
    ► REMOVE news  : delete that block (or set  enabled: false ).
    ► AUTO-HIDE    : set  expires: 'YYYY-MM-DD'  → the card disappears by itself
                     after that date (it's still visible ON that date).
-   ► LINK         : paste the URL into  link  (Goal Review form / page / PDF…).
-                    Leave 'PASTE_LINK' and the button shows "Link coming soon".
+   ► BUTTONS      : edit the  buttons: [ … ]  list — each button has  label  and
+                    link  (add  style: 'ghost'  for a quieter secondary button).
+                    One button or two, your call. A link of 'PASTE_LINK' shows a
+                    greyed "Link coming soon" button.
    ► COLOUR       : color: 'gold' | 'cyan' | 'coral' | 'green' | 'violet'
    ► ICON         : icon: 'target' | 'megaphone' | 'calendar' | 'gift' | 'star'
    ► SEVERAL cards: just list more blocks — they stack, newest (top) first.
@@ -88,8 +100,10 @@ const NEWS_ITEMS = [
     title:   'Goal Review 2026 is now open',            // main headline
     vn:      'Đánh giá mục tiêu năm 2026 đã mở',        // Vietnamese line (leave '' to hide)
     desc:    'Check your email from People Team, then review and confirm your goals.', // 1 short sentence ('' to hide)
-    label:   'Open Goal Review',                        // button text
-    link:    'https://truecommercevn.github.io/Employee-Performance-Review-Hub/',  // Goal Review hub
+    buttons: [                                          // 1 or more buttons, shown left → right
+      { label: 'Open Quantum', link: 'https://goalpost.quantumworkplace.com/' },
+      { label: 'Open guide',   link: 'https://truecommercevn.github.io/Employee-Performance-Review-Hub/', style: 'ghost' }
+    ],
     color:   'gold',
     icon:    'target',
     expires: null                                       // e.g. '2026-12-31'  (null = never auto-hides)
@@ -99,7 +113,7 @@ const NEWS_ITEMS = [
   {
     enabled: true,
     tag: 'New', title: 'Title here', vn: 'Dòng tiếng Việt', desc: 'One short sentence.',
-    label: 'Learn more', link: 'https://…', color: 'cyan', icon: 'megaphone', expires: null
+    buttons: [ { label: 'Learn more', link: 'https://…' } ], color: 'cyan', icon: 'megaphone', expires: null
   },
   ---------------------------------------------------- */
 ];
@@ -128,12 +142,21 @@ const NEWS_ITEMS = [
   }
 
   const items = (demo ? [
-    { tag:'New · Goal Review', title:'Goal Review 2026 is now open', vn:'Đánh giá mục tiêu năm 2026 đã mở', desc:'Check your email from People Team, then review and confirm your goals.', label:'Open Goal Review', link:'#', color:'gold', icon:'target' },
+    { tag:'New · Goal Review', title:'Goal Review 2026 is now open', vn:'Đánh giá mục tiêu năm 2026 đã mở', desc:'Check your email from People Team, then review and confirm your goals.', buttons:[{label:'Open Quantum', link:'#'},{label:'Open guide', link:'#', style:'ghost'}], color:'gold', icon:'target' },
     { tag:'Reminder', title:'Year-end party registration closes Friday', vn:'Đăng ký tiệc cuối năm đóng vào thứ Sáu', desc:'', label:'Register', link:'#', color:'cyan', icon:'calendar' }
   ] : NEWS_ITEMS).filter(isLive);
 
+  const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
+  function buttonHtml(b){
+    const ok = b.link && b.link !== 'PASTE_LINK';
+    const cls = 'news-cta' + (b.style === 'ghost' ? ' ghost' : '') + (ok ? '' : ' is-soon');
+    return '<a class="' + cls + '"' + (ok ? ' href="' + esc(b.link) + '" target="_blank" rel="noopener"' : '') + '>' +
+           (ok ? esc(b.label || 'Learn more') + ARROW : 'Link coming soon') + '</a>';
+  }
+
   items.forEach(n => {
-    const hasLink = n.link && n.link !== 'PASTE_LINK';
+    // Support the new  buttons:[…]  list, or the old single  label/link  pair.
+    const btns = (n.buttons && n.buttons.length) ? n.buttons : [{ label:n.label, link:n.link }];
     const card = document.createElement('div');
     card.className = 'news-card th-' + (n.color || 'gold');
     card.innerHTML =
@@ -144,10 +167,7 @@ const NEWS_ITEMS = [
         (n.vn    ? '<div class="news-vn">'   + esc(n.vn)   + '</div>' : '') +
         (n.desc  ? '<p class="news-desc">'   + esc(n.desc) + '</p>'   : '') +
       '</div>' +
-      '<a class="news-cta' + (hasLink ? '' : ' is-soon') + '"' +
-        (hasLink ? ' href="' + esc(n.link) + '" target="_blank" rel="noopener"' : '') + '>' +
-        (hasLink ? esc(n.label || 'Learn more') + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14M13 5l7 7-7 7"/></svg>' : 'Link coming soon') +
-      '</a>';
+      '<div class="news-actions">' + btns.map(buttonHtml).join('') + '</div>';
     list.appendChild(card);
   });
 
