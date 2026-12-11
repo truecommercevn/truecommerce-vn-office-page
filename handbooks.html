@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-embed="handbooks">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Handbooks &amp; Guides · TrueCommerce Vietnam Office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="embed.css">
+<style>
+  /* Handbooks use the same card grid as Request Services; just keep cards a sensible width
+     when there are only a few of them. */
+  #hbGrid{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:1000px){#hbGrid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:560px){#hbGrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="embed-wrap embed-section">
+  <div class="sec-head">
+    <span class="eyebrow">Handbooks &amp; Guides</span>
+    <h2>Know the rules, <span class="accent">skip the guesswork.</span></h2>
+    <p class="vn">Cẩm nang và hướng dẫn</p>
+    <p>Short, illustrated handbooks on common HR topics. Open one and flip through it page by page.</p>
+  </div>
+  <div class="services" id="hbGrid"></div>
+</div>
+
+<script>
+// ====================================================================
+//  HANDBOOKS — TẤT CẢ sổ tay nằm ở ĐÂY (1 chỗ duy nhất).
+//  • Thêm sổ tay mới: (1) upload file .html vào folder  embeds/handbooks/
+//                     (2) copy 1 khối { ... } bên dưới, sửa chữ + tên file.
+//  • Gỡ sổ tay: xoá khối đó (hoặc đặt  enabled: false ).
+//  • file:  tên file trong folder handbooks/  (hoặc dán nguyên link https://… nếu để nơi khác).
+//  • color: 'cyan' | 'blue' | 'navy' | 'violet' | 'coral' | 'gold' | 'teal' | 'green'
+//  • icon : 'book' | 'shield' | 'file' | 'money'
+//  • tag  : chữ nhỏ ở góc dưới trái (vd "4 pages", "Updated 2026")
+//  • Chưa có file thì để  file: ''  → nút hiện mờ "Coming soon".
+// ====================================================================
+const HANDBOOKS = [
+  {
+    enabled: true,
+    title: 'Social Insurance Update Guide',
+    vn:    'Hướng dẫn cập nhật thông tin BHXH',
+    desc:  'Step-by-step guide to updating your social insurance (BHXH) information.',
+    file:  'handbooks/So_tay_BHXH_4_trang_lat_trang.html',
+    tag:   '4 pages',
+    color: 'blue',
+    icon:  'shield'
+  },
+  {
+    enabled: true,
+    title: 'Personal Income Tax Relief Handbook 2026',
+    vn:    'Sổ tay giảm trừ thuế TNCN 2026',
+    desc:  'How personal income tax relief and dependant deductions work in 2026.',
+    file:  'handbooks/So_tay_dien_tu_TNCN_2026_lat_trang.html',
+    tag:   '6 pages · 2026',
+    color: 'gold',
+    icon:  'money'
+  },
+];
+
+const ICONS = {
+  book:   '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+  file:   '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  money:  '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c-.5-1-1.7-1.5-3-1.5s-2.5.7-2.5 2 1 1.7 2.5 2 3 .7 3 2-1.2 2-2.5 2-2.5-.5-3-1.5"/>'
+};
+const ARROW = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const grid = document.getElementById('hbGrid');
+HANDBOOKS.filter(h => h.enabled !== false).forEach(h => {
+  const ok = !!h.file;
+  const card = document.createElement('article');
+  card.className = 'svc c-' + (h.color || 'blue');
+  card.innerHTML =
+    '<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[h.icon] || ICONS.book) + '</svg></div>' +
+    '<h3>' + esc(h.title) + '</h3>' +
+    (h.vn ? '<div class="vn">' + esc(h.vn) + '</div>' : '') +
+    '<p>' + esc(h.desc) + '</p>' +
+    '<div class="foot">' +
+      '<span class="sla">' + esc(h.tag || '') + '</span>' +
+      '<a class="svc-btn' + (ok ? '' : ' is-soon') + '"' + (ok ? ' href="' + esc(h.file) + '" target="_blank" rel="noopener"' : '') + '>' +
+        (ok ? 'Read ' + ARROW : 'Coming soon') +
+      '</a>' +
+    '</div>';
+  grid.appendChild(card);
+});
+if (window.tcEmbedNotifyHeight) setTimeout(window.tcEmbedNotifyHeight, 80);
+</script>
+
+<script src="embed.js"></script>
+</body>
+</html>
