@@ -148,6 +148,35 @@ function openPopup(h){
     'popup=yes,width=' + w + ',height=' + hgt + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes');
   if (!win) { window.open(url, '_blank'); return; }   // popup blocked → fall back to a new tab
   win.focus();
+  fitWhenLoaded(win);
+}
+
+/* Make the handbook page fit the popup HEIGHT (and width) whatever its shape — portrait or
+   landscape — so there is no scrolling. The handbook file is same-origin, so once it has
+   loaded we add a small style that scales each page image to the window, keeping its ratio. */
+const FIT_CSS =
+  '.shell{padding:10px 12px 14px!important}' +
+  'header{margin-bottom:6px!important}' +
+  'h1{font-size:clamp(16px,2.2vw,24px)!important;margin:2px 0!important}' +
+  'header p{margin:2px 0 6px!important;font-size:13px!important}' +
+  '.book{width:fit-content!important;max-width:100%!important}' +
+  '.page img{width:auto!important;max-width:100%!important;height:auto!important;max-height:calc(100vh - 250px)!important;margin:0 auto!important}' +
+  '.toolbar{margin:10px auto!important}.hint{margin-top:6px!important}';
+function fitWhenLoaded(win){
+  let tries = 0;
+  const t = setInterval(() => {
+    tries++;
+    try {
+      const d = win.document;
+      if (d && d.readyState === 'complete' && d.head && d.querySelector('.book')) {
+        clearInterval(t);
+        if (!d.getElementById('hb-fit')) {
+          const s = d.createElement('style'); s.id = 'hb-fit'; s.textContent = FIT_CSS; d.head.appendChild(s);
+        }
+      }
+    } catch (e) { clearInterval(t); }          // cross-origin or window closed → give up quietly
+    if (tries > 200 || win.closed) clearInterval(t);   // ~30s max
+  }, 150);
 }
 
 // Collapse beyond MAX_VISIBLE so the section never grows long.
