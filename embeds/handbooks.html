@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="embed.css">
 <style>
   /* Compact section: tight spacing + full-width description */
-  .hb-wrap{padding-bottom:28px}
+  .hb-wrap{padding-top:24px;padding-bottom:20px}
   .hb-wrap .sec-head{margin-bottom:16px}
   .hb-wrap .sec-head p{max-width:none}
 
@@ -37,20 +37,6 @@
   .hb-more:hover{border-color:var(--tc-cyan);color:var(--tc-blue)}
   .hb-more.show{display:block}
 
-  /* Popup viewer — same look as the 30-Min Sharing video popup */
-  #hb-modal{display:none;position:fixed;inset:0;z-index:9999}
-  #hb-modal.open{display:block}
-  #hb-overlay{position:absolute;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);animation:hbFade .2s ease}
-  #hb-dialog{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(860px,92vw);aspect-ratio:16/9;max-height:calc(100% - 16px);
-             background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.6);animation:hbPop .25s ease}
-  #hb-close{position:absolute;top:10px;right:12px;z-index:10;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;
-            width:32px;height:32px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-  #hb-close:hover{background:rgba(255,255,255,.2);color:#fff}
-  #hb-frame{width:100%;height:100%;border:0;display:block;background:#fff}
-  #hb-load{position:absolute;inset:0;display:grid;place-items:center;background:#0E2A4D;color:#9DB7DA;font-size:14px;font-weight:600}
-  @keyframes hbFade{from{opacity:0}to{opacity:1}}
-  @keyframes hbPop{from{opacity:0;transform:translate(-50%,-50%) scale(.95)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-
   /* colour themes */
   .c-blue  {--c:#1862D9;--c-soft:#E6EEFC}
   .c-cyan  {--c:#0586A8;--c-soft:#DDF3FA}
@@ -73,15 +59,6 @@
   <button class="hb-more" id="hbMore" type="button"></button>
 </div>
 
-<!-- Popup viewer -->
-<div id="hb-modal" role="dialog" aria-modal="true" aria-label="Handbook viewer">
-  <div id="hb-overlay"></div>
-  <div id="hb-dialog">
-    <button id="hb-close" type="button" aria-label="Close">✕</button>
-    <iframe id="hb-frame" title="Handbook" frameborder="0"></iframe>
-    <div id="hb-load">Loading…</div>
-  </div>
-</div>
 
 <script>
 // ====================================================================
@@ -96,6 +73,11 @@
 //  • MAX_VISIBLE: số thẻ hiện sẵn. Nhiều hơn → có nút "Show all" để section không bị dài.
 // ====================================================================
 const MAX_VISIBLE = 6;
+
+// Popup window size = a FRACTION of the user's screen (not fixed pixels), so it scales on any
+// monitor. Each handbook then lays itself out to fit that window (portrait or landscape).
+// A single handbook can override with  popupW / popupH  (e.g. popupW: 0.7, popupH: 0.95).
+const POPUP_W = 0.90, POPUP_H = 0.90;
 
 const HANDBOOKS = [
   {
@@ -140,32 +122,33 @@ const cards = items.map(h => {
       (h.vn ? '<div class="hb-vn">' + esc(h.vn) + '</div>' : '') +
     '</div>' +
     (ok ? '<div class="hb-go">' + ARROW + '</div>' : '');
-  // Normal click → popup in the page. Ctrl/Cmd/Shift/middle-click still opens a new tab.
+  // Normal click → popup window. Ctrl/Cmd/Shift/middle-click still opens a new tab.
   if (ok) el.addEventListener('click', e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
-    e.preventDefault(); openModal(h);
+    e.preventDefault(); openPopup(h);
   });
   grid.appendChild(el);
   return el;
 });
 
-/* ---------- popup viewer (same behaviour as the 30-Min Sharing video popup) ---------- */
-const modal = document.getElementById('hb-modal'), frame = document.getElementById('hb-frame'),
-      mLoad = document.getElementById('hb-load');
-function openModal(h){
-  mLoad.style.display = '';
-  frame.onload = () => { mLoad.style.display = 'none'; };
-  frame.src = h.file;
-  modal.classList.add('open');
+/* ---------- popup window ----------
+   The section lives in a short iframe, so an in-page popup could never be taller than it.
+   A real browser popup window is not limited by the iframe: it opens centred and sized as a
+   fraction of the screen; the handbook's own responsive layout then fits the window. */
+function openPopup(h){
+  const url = new URL(h.file, location.href).href;
+  const sw = screen.availWidth, sh = screen.availHeight;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // fraction of the screen, but never smaller than a usable minimum nor larger than the screen
+  const w   = Math.round(clamp(sw * (h.popupW || POPUP_W), Math.min(sw, 700), sw));
+  const hgt = Math.round(clamp(sh * (h.popupH || POPUP_H), Math.min(sh, 500), sh));
+  const left = Math.round((sw - w) / 2 + (screen.availLeft || 0));
+  const top  = Math.round((sh - hgt) / 2 + (screen.availTop || 0));
+  const win = window.open(url, 'hbViewer',
+    'popup=yes,width=' + w + ',height=' + hgt + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes');
+  if (!win) { window.open(url, '_blank'); return; }   // popup blocked → fall back to a new tab
+  win.focus();
 }
-function closeModal(){
-  modal.classList.remove('open');
-  frame.onload = null;
-  frame.src = 'about:blank';          // stop loading / free memory
-}
-document.getElementById('hb-close').addEventListener('click', closeModal);
-document.getElementById('hb-overlay').addEventListener('click', closeModal);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
 
 // Collapse beyond MAX_VISIBLE so the section never grows long.
 let expanded = false;
