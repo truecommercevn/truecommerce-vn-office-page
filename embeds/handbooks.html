@@ -9,44 +9,76 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="embed.css">
 <style>
-  /* Handbooks use the same card grid as Request Services; just keep cards a sensible width
-     when there are only a few of them. */
-  #hbGrid{grid-template-columns:repeat(4,1fr)}
-  @media (max-width:1000px){#hbGrid{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:560px){#hbGrid{grid-template-columns:1fr}}
+  /* Compact section: tight spacing + full-width description */
+  .hb-wrap{padding-bottom:28px}
+  .hb-wrap .sec-head{margin-bottom:16px}
+  .hb-wrap .sec-head p{max-width:none}
+
+  /* Slim cards: as many columns as fit (3 on a wide page, 1 on phones) */
+  .hb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+
+  .hb{display:flex;align-items:center;gap:12px;padding:11px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;
+      box-shadow:var(--shadow-sm);color:inherit;text-decoration:none;transition:transform .18s, box-shadow .18s, border-color .18s}
+  a.hb:hover{transform:translateY(-1px);box-shadow:var(--shadow-md);border-color:var(--c, var(--tc-cyan))}
+  .hb-icon{flex:0 0 auto;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--c-soft);color:var(--c)}
+  .hb-icon svg{width:20px;height:20px}
+  .hb-body{flex:1 1 auto;min-width:0}
+  .hb-title{margin:0;font-size:14.5px;line-height:1.3;font-weight:700;letter-spacing:-0.01em;color:var(--tc-navy-2)}
+  .hb-vn{margin-top:1px;font-size:12.5px;color:var(--ink-3);line-height:1.35}
+  .hb-go{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--ink-2);transition:all .18s}
+  a.hb:hover .hb-go{background:var(--c);color:#fff}
+  .hb-go svg{width:13px;height:13px}
+  .hb.is-soon{opacity:.55;cursor:default}
+  .hb.is-soon .hb-vn::after{content:" · Coming soon"}
+
+  /* "Show all" toggle (only appears when there are more than MAX_VISIBLE) */
+  .hb-more{display:none;margin:12px auto 0;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:#fff;
+           font-weight:700;font-size:13px;color:var(--tc-navy);transition:all .15s}
+  .hb-more:hover{border-color:var(--tc-cyan);color:var(--tc-blue)}
+  .hb-more.show{display:block}
+
+  /* colour themes */
+  .c-blue  {--c:#1862D9;--c-soft:#E6EEFC}
+  .c-cyan  {--c:#0586A8;--c-soft:#DDF3FA}
+  .c-navy  {--c:#0A1F3D;--c-soft:#E3E9F2}
+  .c-violet{--c:#6041B5;--c-soft:#ECE6FA}
+  .c-coral {--c:#D04A2B;--c-soft:#FCEAE4}
+  .c-gold  {--c:#B9770B;--c-soft:#FDF1D8}
+  .c-teal  {--c:#0F8F82;--c-soft:#DDF5F1}
+  .c-green {--c:#2B8A3E;--c-soft:#E3F4E6}
 </style>
 </head>
 <body>
-<div class="embed-wrap embed-section">
+<div class="embed-wrap embed-section hb-wrap">
   <div class="sec-head">
     <span class="eyebrow">Handbooks &amp; Guides</span>
     <h2>Know the rules, <span class="accent">skip the guesswork.</span></h2>
-    <p class="vn">Cẩm nang và hướng dẫn</p>
-    <p>Short, illustrated handbooks on common HR topics. Open one and flip through it page by page.</p>
+    <p class="vn">Cẩm nang và hướng dẫn · Open one and flip through it page by page.</p>
   </div>
-  <div class="services" id="hbGrid"></div>
+  <div class="hb-grid" id="hbGrid"></div>
+  <button class="hb-more" id="hbMore" type="button"></button>
 </div>
 
 <script>
 // ====================================================================
 //  HANDBOOKS — TẤT CẢ sổ tay nằm ở ĐÂY (1 chỗ duy nhất).
 //  • Thêm sổ tay mới: (1) upload file .html vào folder  embeds/handbooks/
-//                     (2) copy 1 khối { ... } bên dưới, sửa chữ + tên file.
+//                     (2) copy 1 khối { ... } bên dưới, sửa tên + tên file.
 //  • Gỡ sổ tay: xoá khối đó (hoặc đặt  enabled: false ).
 //  • file:  tên file trong folder handbooks/  (hoặc dán nguyên link https://… nếu để nơi khác).
 //  • color: 'cyan' | 'blue' | 'navy' | 'violet' | 'coral' | 'gold' | 'teal' | 'green'
 //  • icon : 'book' | 'shield' | 'file' | 'money'
-//  • tag  : chữ nhỏ ở góc dưới trái (vd "4 pages", "Updated 2026")
-//  • Chưa có file thì để  file: ''  → nút hiện mờ "Coming soon".
+//  • Chưa có file thì để  file: ''  → thẻ hiện mờ "Coming soon".
+//  • MAX_VISIBLE: số thẻ hiện sẵn. Nhiều hơn → có nút "Show all" để section không bị dài.
 // ====================================================================
+const MAX_VISIBLE = 6;
+
 const HANDBOOKS = [
   {
     enabled: true,
     title: 'Social Insurance Update Guide',
     vn:    'Hướng dẫn cập nhật thông tin BHXH',
-    desc:  'Step-by-step guide to updating your social insurance (BHXH) information.',
     file:  'handbooks/So_tay_BHXH_4_trang_lat_trang.html',
-    tag:   '4 pages',
     color: 'blue',
     icon:  'shield'
   },
@@ -54,9 +86,7 @@ const HANDBOOKS = [
     enabled: true,
     title: 'Personal Income Tax Relief Handbook 2026',
     vn:    'Sổ tay giảm trừ thuế TNCN 2026',
-    desc:  'How personal income tax relief and dependant deductions work in 2026.',
     file:  'handbooks/So_tay_dien_tu_TNCN_2026_lat_trang.html',
-    tag:   '6 pages · 2026',
     color: 'gold',
     icon:  'money'
   },
@@ -68,28 +98,40 @@ const ICONS = {
   file:   '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
   money:  '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c-.5-1-1.7-1.5-3-1.5s-2.5.7-2.5 2 1 1.7 2.5 2 3 .7 3 2-1.2 2-2.5 2-2.5-.5-3-1.5"/>'
 };
-const ARROW = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 const grid = document.getElementById('hbGrid');
-HANDBOOKS.filter(h => h.enabled !== false).forEach(h => {
+const moreBtn = document.getElementById('hbMore');
+const items = HANDBOOKS.filter(h => h.enabled !== false);
+const cards = items.map(h => {
   const ok = !!h.file;
-  const card = document.createElement('article');
-  card.className = 'svc c-' + (h.color || 'blue');
-  card.innerHTML =
-    '<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[h.icon] || ICONS.book) + '</svg></div>' +
-    '<h3>' + esc(h.title) + '</h3>' +
-    (h.vn ? '<div class="vn">' + esc(h.vn) + '</div>' : '') +
-    '<p>' + esc(h.desc) + '</p>' +
-    '<div class="foot">' +
-      '<span class="sla">' + esc(h.tag || '') + '</span>' +
-      '<a class="svc-btn' + (ok ? '' : ' is-soon') + '"' + (ok ? ' href="' + esc(h.file) + '" target="_blank" rel="noopener"' : '') + '>' +
-        (ok ? 'Read ' + ARROW : 'Coming soon') +
-      '</a>' +
-    '</div>';
-  grid.appendChild(card);
+  const el = document.createElement(ok ? 'a' : 'div');
+  el.className = 'hb c-' + (h.color || 'blue') + (ok ? '' : ' is-soon');
+  if (ok) { el.href = h.file; el.target = '_blank'; el.rel = 'noopener'; }
+  el.innerHTML =
+    '<div class="hb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[h.icon] || ICONS.book) + '</svg></div>' +
+    '<div class="hb-body">' +
+      '<h3 class="hb-title">' + esc(h.title) + '</h3>' +
+      (h.vn ? '<div class="hb-vn">' + esc(h.vn) + '</div>' : '') +
+    '</div>' +
+    (ok ? '<div class="hb-go">' + ARROW + '</div>' : '');
+  grid.appendChild(el);
+  return el;
 });
-if (window.tcEmbedNotifyHeight) setTimeout(window.tcEmbedNotifyHeight, 80);
+
+// Collapse beyond MAX_VISIBLE so the section never grows long.
+let expanded = false;
+function applyCollapse(){
+  cards.forEach((el, i) => { el.style.display = (expanded || i < MAX_VISIBLE) ? '' : 'none'; });
+  if (cards.length > MAX_VISIBLE) {
+    moreBtn.classList.add('show');
+    moreBtn.textContent = expanded ? 'Show less' : 'Show all (' + cards.length + ')';
+  }
+  if (window.tcEmbedNotifyHeight) setTimeout(window.tcEmbedNotifyHeight, 60);
+}
+moreBtn.addEventListener('click', () => { expanded = !expanded; applyCollapse(); });
+applyCollapse();
 </script>
 
 <script src="embed.js"></script>
